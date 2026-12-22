@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "granted-shared"
+version = "0.1.0"
+description = "Shared code for the GECToR adjust service and the GrantedReading synonym table builder"
+requires-python = ">=3.10"
+# Heavy libraries (torch, transformers, spaCy, azure-cosmos) stay in each
+# app's own requirements; only what these modules import at the top is listed.
+dependencies = ["numpy", "nltk", "requests", "python-dotenv"]
+
+[tool.setuptools]
+packages = ["granted_shared", "reading_level"]
+
+[tool.setuptools.package-data]
+reading_level = ["data/*", "data/fixtures/*", "README.md"]
