@@ -33,6 +33,7 @@ API_KEY = (
     os.getenv("runpods_llm_api_key")
     or os.getenv("runpods-llm-api-key")
     or os.getenv("RUNPOD_LLM_API_KEY")
+    or os.getenv("runpod-api-key")
     or ""
 ).strip()
 
