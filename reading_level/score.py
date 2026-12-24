@@ -8,6 +8,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -253,6 +254,59 @@ def estimate_grade(text: str, mean_sl: float | None = None) -> ReadingLevelScore
 
 
 score_text = estimate_grade
+
+
+def estimate_grade_adjusted(
+    text: str,
+    target_grade: int | float,
+    mean_sl: float | None = None,
+) -> ReadingLevelScore:
+    """Same formula as estimate_grade, but domain nouns are left out of mean_lf.
+
+    Domain nouns still count toward sentence length and word_count.
+    Adjusted score is internal until the worksheet glossary exists.
+    Teachers see the raw score.
+    """
+    from granted_shared.domain_nouns import domain_noun_word_set
+
+    tokens = tokenize_words(text)
+    sents = split_sentences(text)
+    exclude = domain_noun_word_set(text, target_grade)
+    mean_lf = mean_log_freq(tokens, exclude=exclude)
+    if mean_sl is None:
+        mean_sl = mean_sentence_length(text)
+
+    predicted = predict_lexile(mean_lf, mean_sl)
+    grade = lexile_to_grade(predicted)
+    grade = max(GRADE_FLOOR, min(GRADE_CEILING, grade))
+    confidence = "high" if len(tokens) >= MIN_RELIABLE_WORDS else "low"
+
+    return ReadingLevelScore(
+        estimated_grade=round(grade, 2),
+        confidence=confidence,
+        mean_log_word_freq=round(mean_lf, 3),
+        mean_sentence_length=round(mean_sl, 2),
+        word_count=len(tokens),
+        sentence_count=len(sents),
+        predicted_lexile=round(predicted, 1),
+    )
+
+
+def use_domain_adjusted_score() -> bool:
+    """Planning / stop rules use the adjusted score unless the env var is off."""
+    raw = (os.getenv("USE_DOMAIN_ADJUSTED_SCORE") or "true").strip().lower()
+    return raw not in ("0", "false", "no")
+
+
+def planning_score(
+    text: str,
+    target_grade: int | float,
+    mean_sl: float | None = None,
+) -> ReadingLevelScore:
+    """Score the adjuster uses for planning. Teachers still see estimate_grade."""
+    if use_domain_adjusted_score():
+        return estimate_grade_adjusted(text, target_grade, mean_sl=mean_sl)
+    return estimate_grade(text, mean_sl=mean_sl)
 
 
 def analyze_passage(

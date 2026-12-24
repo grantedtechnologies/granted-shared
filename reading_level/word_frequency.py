@@ -180,9 +180,16 @@ def content_words(tokens: list[str], table: FrequencyTable | None = None) -> lis
     return out
 
 
-def mean_log_freq(tokens: list[str], table: FrequencyTable | None = None) -> float:
+def mean_log_freq(
+    tokens: list[str],
+    table: FrequencyTable | None = None,
+    exclude: set[str] | None = None,
+) -> float:
     table = table or get_default_table()
     words = content_words(tokens, table)
+    # Domain nouns stay in the passage, but they can be left out of the average.
+    if exclude:
+        words = [w for w in words if w not in exclude]
     if not words:
         return 0.0
     return sum(table.logfreq(w) for w in words) / len(words)
